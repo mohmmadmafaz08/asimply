@@ -1,0 +1,6 @@
+{
+  "name": "Asimply",
+  "description": "Your AI-powered engine for search growth. Audit your site for Google, make content answer-ready, and measure visibility in AI answers with approval-gated changes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

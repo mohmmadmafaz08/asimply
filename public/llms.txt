@@ -1,0 +1,17 @@
+# Asimply
+
+> One platform. Every search. Smarter growth.
+
+Asimply is an SEO, AEO and GEO platform that audits verified websites for Google, makes content answer-ready, and measures sampled visibility in AI answers (OpenAI, Gemini, Perplexity) with an approval-gated AI autopilot.
+
+## Core pages
+- /: Home
+- /product: Product overview
+- /product/seo-audit: Technical SEO audit
+- /product/answer-engine-optimization: AEO and JSON-LD schema readiness
+- /product/ai-visibility: GEO AI visibility sampling
+- /product/ai-autopilot: Approval-gated AI Autopilot and audit log
+- /pricing: Plans and crawl limits
+- /methodology: Measured vs estimated methodology
+- /integrations: Connected search and CMS tools
+- /security: Verification and data handling
