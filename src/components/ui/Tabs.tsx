@@ -20,7 +20,7 @@ export function Tabs({ tabs, activeId, onChange, layoutId, className = '' }: Tab
   return (
     <div
       role="tablist"
-      className={`inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-paper p-1 ${className}`}
+      className={`inline-flex max-w-full flex-wrap sm:flex-nowrap items-center gap-1 rounded-[20px] sm:rounded-full border border-[var(--line)] bg-paper p-1 ${className}`}
     >
       {tabs.map((tab) => {
         const active = tab.id === activeId;

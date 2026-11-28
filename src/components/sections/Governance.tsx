@@ -87,7 +87,7 @@ export function Governance() {
             </span>
           </div>
 
-          <ol className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+          <ol className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {GOVERNANCE_COPY.timeline.map((item, idx) => (
               <motion.li
                 key={item.step}

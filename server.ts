@@ -345,9 +345,11 @@ async function startServer() {
     });
   });
 
+  const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
   // Admin auth status (public, returns no secrets or leads)
   app.get('/api/admin/status', (_req, res) => {
-    const envPasscodeSet = Boolean((process.env.WAITLIST_ADMIN_PASSCODE || '').trim());
+    const envPasscodeSet = Boolean((process.env.ADMIN_PASSWORD || process.env.WAITLIST_ADMIN_PASSCODE || '').trim());
     const stored = readAdminCreds();
     res.json({
       ok: true,
@@ -356,11 +358,11 @@ async function startServer() {
     });
   });
 
-  // First-run admin password claim (only works when WAITLIST_ADMIN_PASSCODE is unset and no admin exists yet)
+  // First-run admin password claim (only works when ADMIN_PASSWORD / WAITLIST_ADMIN_PASSCODE is unset and no admin exists yet)
   app.post('/api/admin/claim', (req, res) => {
-    const envPasscode = (process.env.WAITLIST_ADMIN_PASSCODE || '').trim();
+    const envPasscode = (process.env.ADMIN_PASSWORD || process.env.WAITLIST_ADMIN_PASSCODE || '').trim();
     if (envPasscode) {
-      res.status(403).json({ ok: false, error: 'Admin passcode is configured via environment secret.' });
+      res.status(403).json({ ok: false, error: 'Admin password is configured via environment secret.' });
       return;
     }
     if (readAdminCreds()) {
@@ -369,7 +371,7 @@ async function startServer() {
     }
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
     if (password.length < 6 || password.length > 128) {
-      res.status(400).json({ ok: false, error: 'Choose a passcode with at least 6 characters.' });
+      res.status(400).json({ ok: false, error: 'Choose a password with at least 6 characters.' });
       return;
     }
     const creds = hashPassword(password);
@@ -378,35 +380,64 @@ async function startServer() {
     res.status(201).json({ ok: true, token });
   });
 
-  // Admin sign-in
+  // Admin sign-in (with rate limiting)
   app.post('/api/admin/auth', (req, res) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const attempt = loginAttempts.get(ip);
+    if (attempt && now < attempt.resetAt && attempt.count >= 5) {
+      const retryAfter = Math.max(1, Math.ceil((attempt.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfter));
+      res.status(429).json({
+        ok: false,
+        error: `Too many failed login attempts. Try again in ${Math.ceil(retryAfter / 60)} minute(s).`,
+      });
+      return;
+    }
+    if (attempt && now >= attempt.resetAt) {
+      loginAttempts.delete(ip);
+    }
+
+    const recordFail = () => {
+      const cur = loginAttempts.get(ip);
+      if (!cur || now >= cur.resetAt) {
+        loginAttempts.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+      } else {
+        cur.count += 1;
+      }
+    };
+
     const password = typeof req.body?.password === 'string' ? req.body.password.trim() : '';
     if (!password) {
-      res.status(400).json({ ok: false, error: 'Enter your admin passcode.' });
+      res.status(400).json({ ok: false, error: 'Enter your admin password.' });
       return;
     }
 
-    const envPasscode = (process.env.WAITLIST_ADMIN_PASSCODE || '').trim();
+    const envPasscode = (process.env.ADMIN_PASSWORD || process.env.WAITLIST_ADMIN_PASSCODE || '').trim();
     if (envPasscode) {
       if (!verifyPlainSafe(password, envPasscode)) {
-        res.status(401).json({ ok: false, error: 'Incorrect passcode.' });
+        recordFail();
+        res.status(401).json({ ok: false, error: 'Incorrect password.' });
         return;
       }
+      loginAttempts.delete(ip);
       res.json({ ok: true, token: issueAdminToken() });
       return;
     }
 
     const stored = readAdminCreds();
     if (!stored) {
-      res.status(400).json({ ok: false, error: 'Set an admin passcode first.' });
+      res.status(400).json({ ok: false, error: 'Set an admin password first.' });
       return;
     }
 
     if (!verifyScrypt(password, stored)) {
-      res.status(401).json({ ok: false, error: 'Incorrect passcode.' });
+      recordFail();
+      res.status(401).json({ ok: false, error: 'Incorrect password.' });
       return;
     }
 
+    loginAttempts.delete(ip);
     res.json({ ok: true, token: issueAdminToken() });
   });
 

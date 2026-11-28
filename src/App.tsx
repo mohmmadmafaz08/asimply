@@ -46,7 +46,7 @@ function AnimatedRoutes() {
           <Route path="/methodology" element={<Methodology />} />
           <Route path="/integrations" element={<Integrations />} />
           <Route path="/security" element={<Security />} />
-          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/admin/leads" element={<LeadsPage />} />
           <Route path="/design-system" element={<DesignSystem />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

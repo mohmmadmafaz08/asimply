@@ -31,7 +31,7 @@ function CapabilityVisual({
 
   return (
     <div className="overflow-hidden rounded-card border border-[var(--line)] bg-surface">
-      <div className="aspect-square w-full overflow-hidden bg-surface">
+      <div className="aspect-[4/3] sm:aspect-square w-full overflow-hidden bg-surface">
         {errored ? (
           <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center">
             <Icon size={28} strokeWidth={1.5} className="text-muted" aria-hidden="true" />
@@ -93,7 +93,7 @@ function FeatureRow({
   return (
     <article
       ref={rowRef}
-      className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14"
+      className="grid grid-cols-1 items-center gap-8 sm:gap-10 lg:grid-cols-12 lg:gap-14"
     >
       {children(visible, reduce)}
     </article>
@@ -419,7 +419,7 @@ export function Capabilities() {
                     icon={ShieldCheck}
                     footer={
                       <div className="space-y-2.5">
-                        <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--line)]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--line)]">
                           <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                             Approval queue
                           </span>
@@ -428,8 +428,8 @@ export function Capabilities() {
                           </span>
                         </div>
                         {CAPABILITIES_COPY.autopilot.queueItems.map((q) => (
-                          <div key={q.action} className="flex items-center justify-between gap-3 text-[13px]">
-                            <span className="font-sans text-ink">
+                          <div key={q.action} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
+                            <span className="font-sans text-ink min-w-0">
                               {q.action}{' '}
                               <span className="font-mono text-[11px] text-muted">· {q.path}</span>
                             </span>

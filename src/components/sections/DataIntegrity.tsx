@@ -39,7 +39,7 @@ export function DataIntegrity() {
             className="rounded-card p-6 sm:p-8 is-measured flex flex-col justify-between"
           >
             <div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <MeasuredBadge>{DATA_INTEGRITY_COPY.measured.badge}</MeasuredBadge>
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                   Solid = verified numbers
@@ -114,7 +114,7 @@ export function DataIntegrity() {
             className="relative rounded-card p-6 sm:p-8 is-estimate flex flex-col justify-between"
           >
             <div className="relative z-10">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <EstimateBadge>{DATA_INTEGRITY_COPY.estimate.badge}</EstimateBadge>
                 <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                   Hatched = test estimate

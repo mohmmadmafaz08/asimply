@@ -82,12 +82,12 @@ function StagePanelContent({
           <p className="mt-2 font-sans text-[14px] leading-[1.55] text-muted">
             {currentDetail.summary}
           </p>
-          <p className="mt-2.5 inline-block rounded-[8px] border border-[var(--line)] bg-surface px-3 py-1.5 font-mono text-[12px] text-ink">
+          <p className="mt-2.5 inline-block max-w-full break-all rounded-[8px] border border-[var(--line)] bg-surface px-3 py-1.5 font-mono text-[12px] text-ink">
             {currentDetail.value}
           </p>
         </div>
 
-        <div className="mt-5 flex items-center justify-between rounded-inner border border-[var(--line)] px-4 py-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-inner border border-[var(--line)] px-4 py-3">
           <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
             {HOW_IT_WORKS_COPY.stage01Panel.statusLabel}
           </span>

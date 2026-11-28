@@ -44,6 +44,13 @@ export function Nav() {
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
       if (megaRef.current && !megaRef.current.contains(e.target as Node)) {
         setMegaOpen(false);
@@ -70,18 +77,21 @@ export function Nav() {
       return;
     }
     const [, hash] = href.split('#');
+    const scrollToTarget = () => {
+      if (!hash) return;
+      document.getElementById(hash)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+      if (hash === 'hero-domain') {
+        window.setTimeout(() => {
+          document.getElementById('hero-website-input')?.focus();
+        }, 350);
+      }
+    };
     if (location.pathname !== '/') {
       navigate('/');
-      window.setTimeout(() => {
-        if (hash) {
-          document.getElementById(hash)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-        }
-      }, 120);
+      window.setTimeout(scrollToTarget, 120);
       return;
     }
-    if (hash) {
-      document.getElementById(hash)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-    }
+    scrollToTarget();
   };
 
   return (

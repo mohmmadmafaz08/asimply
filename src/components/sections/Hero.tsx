@@ -60,9 +60,14 @@ export function Hero() {
         body: JSON.stringify({ entry }),
       });
 
-      const data = await response.json();
-      if (!response.ok || !data.ok) {
-        setErrorMsg(data.error || 'Could not join the waitlist. Please try again.');
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setErrorMsg(
+          data?.error ||
+            (response.status === 404
+              ? 'Waitlist service is currently unavailable. Please try again shortly.'
+              : 'Could not join the waitlist. Please try again.')
+        );
         return;
       }
 
@@ -89,7 +94,7 @@ export function Hero() {
   return (
     <section
       id="hero-domain"
-      className="relative overflow-x-clip pt-28 pb-20 sm:pt-36 sm:pb-28 lg:pt-40 lg:pb-36"
+      className="relative overflow-x-clip pt-24 pb-16 sm:pt-36 sm:pb-28 lg:pt-40 lg:pb-36"
     >
       {/* Subtle 8px dot-grid texture (hero only) */}
       <div
@@ -108,7 +113,7 @@ export function Hero() {
             {HERO_COPY.eyebrow}
           </motion.p>
 
-          <h1 className="mt-5 font-serif text-[48px] sm:text-[72px] lg:text-[96px] font-normal leading-[1.02] tracking-[-1px] text-ink text-balance">
+          <h1 className="mt-4 font-serif text-[40px] xs:text-[48px] sm:text-[72px] lg:text-[96px] font-normal leading-[1.02] tracking-[-1px] text-ink text-balance">
             <span className="block overflow-hidden pb-[0.04em]">
               <motion.span
                 initial={reduce ? false : { y: '100%' }}
@@ -136,7 +141,7 @@ export function Hero() {
             initial={reduce ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.28, ease: ASIMPLY_EASE }}
-            className="mx-auto mt-6 max-w-[54ch] font-sans text-[17px] sm:text-[18px] leading-[1.6] text-muted"
+            className="mx-auto mt-5 max-w-[54ch] font-sans text-[16px] sm:text-[18px] leading-[1.6] text-muted px-2 sm:px-0"
           >
             {HERO_COPY.subcopy}
           </motion.p>
@@ -145,7 +150,7 @@ export function Hero() {
             initial={reduce ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.4, ease: ASIMPLY_EASE }}
-            className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row"
+            className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row px-4 sm:px-0"
           >
             <form
               onSubmit={handleSubmit}
@@ -216,7 +221,7 @@ export function Hero() {
         </div>
 
         {/* Hero Visual Stage: Search-Answers-Discovery Flow + Live Workspace Overview + Floating ApprovalGate */}
-        <div ref={showcaseRef} className="relative mt-14 sm:mt-16">
+        <div ref={showcaseRef} className="relative mt-10 sm:mt-16">
           <div
             aria-hidden="true"
             className="hero-product-glow pointer-events-none absolute -inset-x-10 -inset-y-12"
@@ -227,11 +232,11 @@ export function Hero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.45, ease: ASIMPLY_EASE }}
             style={reduce ? undefined : { y: frameY, scale: frameScale }}
-            className="relative grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12 will-change-transform"
+            className="relative grid grid-cols-1 items-stretch gap-4 sm:gap-6 lg:grid-cols-12 will-change-transform"
           >
             {/* Left Card: Uploaded Search / Answers / Discovery Flow Visual */}
             <div className="flex flex-col overflow-hidden rounded-card border border-[var(--line)] bg-surface lg:col-span-5">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-paper/60 px-5 py-3">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-paper/60 px-4 py-3 sm:px-5">
                 <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                   <Sparkles size={14} strokeWidth={1.5} className="text-accent" aria-hidden="true" />
                   <span>{HERO_COPY.flowCard.label}</span>
@@ -242,7 +247,7 @@ export function Hero() {
                 {flowImgFailed ? (
                   <div className="flex aspect-[16/9] items-center justify-center p-6 text-center">
                     <span className="font-sans text-[14px] text-muted">
-                      Search, Answers & Discovery unified in Asimply
+                      Search, Answers &amp; Discovery unified in Asimply
                     </span>
                   </div>
                 ) : (
@@ -256,17 +261,17 @@ export function Hero() {
                 )}
               </div>
 
-              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+              <div className="flex flex-1 flex-col justify-between p-4 sm:p-5 md:p-6">
                 <div>
-                  <h2 className="font-heading text-[20px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
+                  <h2 className="font-heading text-[18px] sm:text-[20px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">
                     {HERO_COPY.flowCard.heading}
                   </h2>
-                  <p className="mt-2 font-sans text-[14.5px] leading-[1.6] text-muted">
+                  <p className="mt-2 font-sans text-[14px] sm:text-[14.5px] leading-[1.6] text-muted">
                     {HERO_COPY.flowCard.body}
                   </p>
                 </div>
 
-                <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-[var(--line)] pt-4">
+                <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-[var(--line)] pt-4">
                   {HERO_COPY.flowCard.points.map((point) => (
                     <li
                       key={point}
@@ -282,7 +287,7 @@ export function Hero() {
 
             {/* Right Card: Asimply Workspace Overview */}
             <div className="flex flex-col overflow-hidden rounded-card border border-[var(--line)] bg-surface lg:col-span-7">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-paper/60 px-5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-paper/60 px-4 py-3 sm:px-5">
                 <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted">
                   <Globe size={14} strokeWidth={1.5} aria-hidden="true" />
                   <span>Asimply Workspace · Overview</span>
@@ -319,7 +324,7 @@ export function Hero() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, delay: 0.7, ease: ASIMPLY_EASE }}
             style={reduce ? undefined : { y: gateY }}
-            className="relative mt-6 lg:absolute lg:-bottom-12 lg:right-6 lg:mt-0 lg:w-[400px] z-10 will-change-transform"
+            className="relative mt-4 sm:mt-6 lg:absolute lg:-bottom-12 lg:right-6 lg:mt-0 lg:w-[400px] z-10 will-change-transform"
           >
             <ApprovalGate floating />
           </motion.div>

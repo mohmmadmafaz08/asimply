@@ -24,12 +24,29 @@ export function Layout({ children }: LayoutProps) {
   }, []);
 
   useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const timer = window.setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+          if (targetId === 'hero-domain') {
+            window.setTimeout(() => {
+              document.getElementById('hero-website-input')?.focus();
+            }, 350);
+          }
+        }
+        ScrollTrigger.refresh();
+      }, 100);
+      return () => window.clearTimeout(timer);
+    }
+
     window.scrollTo(0, 0);
     const id = window.setTimeout(() => {
       ScrollTrigger.refresh();
     }, 80);
     return () => window.clearTimeout(id);
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   return (
     <MotionConfig reducedMotion="user">

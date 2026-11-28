@@ -21,7 +21,7 @@ export function FinalCta() {
   return (
     <section className="bg-paper py-24 sm:py-32 lg:py-40">
       <div ref={containerRef} className="mx-auto max-w-page px-6 text-center lg:px-10">
-        <h2 className="mx-auto max-w-[16ch] font-serif text-[42px] sm:text-[64px] lg:text-[76px] font-normal leading-[1.03] tracking-[-1px] text-ink text-balance overflow-hidden pb-[0.06em]">
+        <h2 className="mx-auto max-w-[16ch] font-serif text-[36px] sm:text-[64px] lg:text-[76px] font-normal leading-[1.03] tracking-[-1px] text-ink text-balance overflow-hidden pb-[0.06em]">
           <motion.span
             initial={reduce ? false : { y: '100%', opacity: 0 }}
             animate={visible ? { y: '0%', opacity: 1 } : { y: '100%', opacity: 0 }}

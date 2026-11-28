@@ -145,3 +145,11 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* xs breakpoint (320–374px) word-break helper */
+@media (max-width: 374px) {
+  .text-balance {
+    overflow-wrap: break-word;
+  }
+}
+
