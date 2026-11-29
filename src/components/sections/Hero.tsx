@@ -6,6 +6,7 @@ import { ASIMPLY_EASE } from '../../lib/motion';
 import { Button } from '../ui/Button';
 import { ApprovalGate } from './ApprovalGate';
 import { normalizeEmail, WAITLIST_MESSAGES, type WaitlistResponse } from '../../lib/waitlist-contract';
+import { getAttribution } from '../../lib/attribution';
 
 const SUBMIT_TIMEOUT_MS = 20000;
 
@@ -53,7 +54,7 @@ export function Hero() {
       const response = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, utm: getAttribution() ?? undefined }),
         signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
       });
       const data: unknown = await response.json().catch(() => null);

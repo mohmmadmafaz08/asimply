@@ -13,6 +13,7 @@ import { registerEmail } from './_lib/waitlist-store.js';
 import { notifyNewSignup } from './_lib/waitlist-notify.js';
 import { checkRateLimit, clientKey } from './_lib/rate-limit.js';
 import {
+  normalizeAttribution,
   normalizeEmail,
   WAITLIST_MESSAGES,
   type WaitlistErrorCode,
@@ -36,15 +37,12 @@ function fail(res: VercelResponse, httpStatus: number, code: WaitlistErrorCode, 
   return send(res, httpStatus, { ok: false, code, error });
 }
 
-function readEmailField(body: unknown): unknown {
+function readBody(body: unknown): Record<string, unknown> {
   let parsed = body;
   if (typeof parsed === 'string') {
-    try { parsed = JSON.parse(parsed); } catch { return undefined; }
+    try { parsed = JSON.parse(parsed); } catch { return {}; }
   }
-  if (!parsed || typeof parsed !== 'object') return undefined;
-  const fields = parsed as Record<string, unknown>;
-  // "entry" is what the previous frontend bundle sent; keep accepting it.
-  return fields.email ?? fields.entry;
+  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -65,7 +63,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return fail(res, 429, 'RATE_LIMITED', WAITLIST_MESSAGES.rateLimited);
   }
 
-  const email = normalizeEmail(readEmailField(req.body));
+  const fields = readBody(req.body);
+  // "entry" is what the previous frontend bundle sent; keep accepting it.
+  const email = normalizeEmail(fields.email ?? fields.entry);
   if (!email) {
     log('validation', 'invalid_email');
     return fail(res, 400, 'INVALID_EMAIL', WAITLIST_MESSAGES.invalidEmail);
@@ -76,7 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const cfg = getSheetsConfig();
     log('config', 'ok');
 
-    const result = await registerEmail(cfg, email, log);
+    const result = await registerEmail(cfg, email, normalizeAttribution(fields.utm), log);
 
     if (result.status === 'joined' && result.joinedAt) {
       const notified = await notifyNewSignup(email, result.joinedAt).catch(() => ({ team: false, welcome: false }));

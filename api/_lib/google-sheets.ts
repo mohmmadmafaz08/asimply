@@ -176,8 +176,8 @@ export async function readRows(cfg: SheetsConfig, token: string, cells: string):
  * Note: under concurrency the row number Sheets reports can shift afterwards,
  * so callers must not rely on it.
  */
-export async function appendRow(cfg: SheetsConfig, token: string, values: string[]): Promise<void> {
-  const range = encodeURIComponent(tabRange(cfg, 'A:D'));
+export async function appendRow(cfg: SheetsConfig, token: string, values: (string | number)[]): Promise<void> {
+  const range = encodeURIComponent(tabRange(cfg, 'A:M'));
   const data = await sheetsRequest<{ updates?: { updatedRows?: number } }>(
     'spreadsheet_append', cfg, token,
     `/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,

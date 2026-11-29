@@ -16,9 +16,9 @@
  */
 
 import { appendRow, getAccessToken, readRows, sanitize, updateCell, type SheetsConfig } from './google-sheets.js';
-import type { WaitlistSuccessStatus } from '../../src/lib/waitlist-contract.js';
+import { istSerial, leadId, WAITLIST_COLUMNS } from './lead-fields.js';
+import type { WaitlistAttribution, WaitlistSuccessStatus } from '../../src/lib/waitlist-contract.js';
 
-export const SHEET_HEADER = ['Email', 'Joined At', 'Source', 'Status'];
 const DEFAULT_SOURCE = 'Website';
 const DEFAULT_STATUS = 'Pending';
 const DUPLICATE_STATUS = 'Duplicate';
@@ -43,9 +43,14 @@ function matchesFor(rows: string[][], email: string): Match[] {
 const inFlight = new Map<string, Promise<unknown>>();
 
 /** Runs registrations for the same email one at a time within this instance. */
-export async function registerEmail(cfg: SheetsConfig, email: string, log: StageLogger): Promise<RegistrationResult> {
+export async function registerEmail(
+  cfg: SheetsConfig,
+  email: string,
+  utm: WaitlistAttribution,
+  log: StageLogger,
+): Promise<RegistrationResult> {
   const previous = inFlight.get(email) ?? Promise.resolve();
-  const current = previous.catch(() => undefined).then(() => register(cfg, email, log));
+  const current = previous.catch(() => undefined).then(() => register(cfg, email, utm, log));
   inFlight.set(email, current);
   try {
     return await current;
@@ -54,7 +59,7 @@ export async function registerEmail(cfg: SheetsConfig, email: string, log: Stage
   }
 }
 
-async function register(cfg: SheetsConfig, email: string, log: StageLogger): Promise<RegistrationResult> {
+async function register(cfg: SheetsConfig, email: string, utm: WaitlistAttribution, log: StageLogger): Promise<RegistrationResult> {
   const token = await getAccessToken(cfg);
   log('google_auth', 'ok');
 
@@ -68,13 +73,18 @@ async function register(cfg: SheetsConfig, email: string, log: StageLogger): Pro
   log('duplicate_check', 'not_found');
 
   if (rows.every((cells) => cells.every((cell) => cell.trim() === ''))) {
-    await appendRow(cfg, token, SHEET_HEADER);
+    await appendRow(cfg, token, [...WAITLIST_COLUMNS]);
     log('spreadsheet_append', 'header_written');
   }
 
+  // Columns A–I (see lead-fields.ts). Team-managed columns J–M are left empty.
   const joinedAt = new Date().toISOString();
-  await appendRow(cfg, token, [email, joinedAt, DEFAULT_SOURCE, DEFAULT_STATUS]);
-  log('spreadsheet_append', 'ok');
+  await appendRow(cfg, token, [
+    email, joinedAt, DEFAULT_SOURCE, DEFAULT_STATUS,
+    leadId(email, joinedAt), istSerial(joinedAt) ?? '',
+    utm.source, utm.medium, utm.campaign,
+  ]);
+  log('spreadsheet_append', 'ok', { utm: Boolean(utm.source || utm.medium || utm.campaign) });
 
   try {
     const lostRace = await resolveRace(cfg, token, email, joinedAt, log);

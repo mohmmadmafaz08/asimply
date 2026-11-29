@@ -25,6 +25,34 @@ export type WaitlistResponse =
   | { ok: true; status: WaitlistSuccessStatus; message: string }
   | { ok: false; code: WaitlistErrorCode; error: string };
 
+/** Optional first-touch UTM attribution sent with a signup. Never invented: absent means unknown. */
+export interface WaitlistAttribution {
+  source: string;
+  medium: string;
+  campaign: string;
+}
+
+const UTM_MAX_LENGTH = 100;
+const UTM_ALLOWED = /^[\p{L}\p{N} ._+~%:/|-]+$/u;
+
+function cleanUtm(value: unknown, lowercase: boolean): string {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  // Over-long or unusual values are dropped, not truncated: a partial value is not real attribution.
+  if (!trimmed || trimmed.length > UTM_MAX_LENGTH || !UTM_ALLOWED.test(trimmed)) return '';
+  return lowercase ? trimmed.toLowerCase() : trimmed;
+}
+
+/** Keeps only well-formed UTM values; anything else becomes "" (unknown). */
+export function normalizeAttribution(raw: unknown): WaitlistAttribution {
+  const input = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return {
+    source: cleanUtm(input.source, true),
+    medium: cleanUtm(input.medium, true),
+    campaign: cleanUtm(input.campaign, false),
+  };
+}
+
 const MAX_EMAIL_LENGTH = 254;
 const LOCAL_PART_RE = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
 const DOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
