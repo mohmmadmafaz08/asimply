@@ -5,22 +5,20 @@ import { HERO_COPY } from '../../content/copy';
 import { ASIMPLY_EASE } from '../../lib/motion';
 import { Button } from '../ui/Button';
 import { ApprovalGate } from './ApprovalGate';
+import { normalizeEmail, WAITLIST_MESSAGES, type WaitlistResponse } from '../../lib/waitlist-contract';
 
-interface WaitlistState {
-  entry: string;
-  position: number;
-  alreadyJoined: boolean;
-  message: string;
+const SUBMIT_TIMEOUT_MS = 20000;
+
+function isWaitlistResponse(value: unknown): value is WaitlistResponse {
+  return typeof value === 'object' && value !== null && typeof (value as { ok?: unknown }).ok === 'boolean';
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
-const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
 
 export function Hero() {
   const [inputValue, setInputValue] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [waitlistResult, setWaitlistResult] = useState<WaitlistState | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const inFlight = useRef(false);
   const [flowImgFailed, setFlowImgFailed] = useState(false);
   const [dashImgFailed, setDashImgFailed] = useState(false);
   const showcaseRef = useRef<HTMLDivElement>(null);
@@ -37,50 +35,41 @@ export function Hero() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (inFlight.current) return;
 
-    const raw = inputValue.trim().toLowerCase();
-    const isEmail = EMAIL_RE.test(raw);
-    const cleanedDomain = raw.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '');
-    const isDomain = DOMAIN_RE.test(cleanedDomain);
-
-    if (!isEmail && !isDomain) {
-      setErrorMsg('Please enter a valid work email address or website.');
+    const email = normalizeEmail(inputValue);
+    if (!email) {
+      setSuccessMsg(null);
+      setErrorMsg(WAITLIST_MESSAGES.invalidEmail);
       return;
     }
 
-    const entry = isEmail ? raw : cleanedDomain;
+    inFlight.current = true;
     setErrorMsg(null);
+    setSuccessMsg(null);
     setSubmitting(true);
 
     try {
       const response = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ entry }),
+        body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(SUBMIT_TIMEOUT_MS),
       });
+      const data: unknown = await response.json().catch(() => null);
 
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok) {
-        setErrorMsg(
-          data?.error ||
-            (response.status === 404
-              ? 'Waitlist service is currently unavailable. Please try again shortly.'
-              : 'Could not join the waitlist. Please try again.')
-        );
+      if (!isWaitlistResponse(data) || !data.ok) {
+        const known = isWaitlistResponse(data) && !data.ok && (data.code === 'INVALID_EMAIL' || data.code === 'RATE_LIMITED');
+        setErrorMsg(known ? data.error : WAITLIST_MESSAGES.generic);
         return;
       }
 
-      setWaitlistResult({
-        entry: data.entry,
-        position: data.position,
-        alreadyJoined: Boolean(data.alreadyJoined),
-        message: data.message,
-      });
+      setSuccessMsg(data.status === 'already_joined' ? WAITLIST_MESSAGES.alreadyJoined : WAITLIST_MESSAGES.joined);
       setInputValue('');
     } catch {
-      setErrorMsg('Connection issue — please try submitting again.');
+      setErrorMsg(WAITLIST_MESSAGES.generic);
     } finally {
+      inFlight.current = false;
       setSubmitting(false);
     }
   };
@@ -166,6 +155,8 @@ export function Hero() {
                 autoComplete="email"
                 value={inputValue}
                 disabled={submitting}
+                aria-invalid={errorMsg === WAITLIST_MESSAGES.invalidEmail}
+                aria-describedby="hero-waitlist-feedback"
                 onChange={(e) => {
                   setInputValue(e.target.value);
                   if (errorMsg) setErrorMsg(null);
@@ -177,6 +168,7 @@ export function Hero() {
                 type="submit"
                 variant="primary"
                 disabled={submitting}
+                aria-busy={submitting}
                 className="w-full sm:w-auto"
               >
                 {submitting ? (
@@ -199,25 +191,23 @@ export function Hero() {
             </Button>
           </motion.div>
 
-          {errorMsg && (
-            <p role="alert" className="mt-3 font-mono text-[12px] text-accent">
-              {errorMsg}
-            </p>
-          )}
+          <div id="hero-waitlist-feedback" aria-live="polite">
+            {errorMsg && (
+              <p role="alert" className="mt-3 font-mono text-[12px] text-accent">
+                {errorMsg}
+              </p>
+            )}
 
-          {waitlistResult && !errorMsg && (
-            <div
-              role="status"
-              className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-ink bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink"
-            >
-              <Check size={14} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
-              <span>
-                {waitlistResult.alreadyJoined
-                  ? `Already on waitlist (#${waitlistResult.position}) · ${waitlistResult.entry}`
-                  : `Spot #${waitlistResult.position} confirmed · ${waitlistResult.entry}`}
-              </span>
-            </div>
-          )}
+            {successMsg && !errorMsg && (
+              <div
+                role="status"
+                className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-ink bg-surface px-4 py-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink"
+              >
+                <Check size={14} strokeWidth={1.75} className="text-accent shrink-0" aria-hidden="true" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Hero Visual Stage: Search-Answers-Discovery Flow + Live Workspace Overview + Floating ApprovalGate */}

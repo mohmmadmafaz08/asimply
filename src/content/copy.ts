@@ -50,7 +50,7 @@ export const HERO_COPY = {
   h1Suffix: 'growth.',
   subcopy:
     'Help customers find your business on Google, AI assistants, and modern discovery tools—all from one clear, approval-gated workspace.',
-  inputLabel: 'Work email or website domain',
+  inputLabel: 'Work email address',
   inputPlaceholder: 'Enter your email address',
   primaryCta: 'Join the waitlist',
   secondaryCta: 'See how it works',

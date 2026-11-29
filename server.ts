@@ -1,9 +1,14 @@
-import 'dotenv/config';
+import { config as loadEnv } from 'dotenv';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import waitlistHandler from './api/waitlist.js';
+import type { VercelRequest, VercelResponse } from './api/_lib/types.js';
+
+// Same variable names as Vercel. `vercel env pull` writes .env.local.
+loadEnv({ path: ['.env.local', '.env'], quiet: true });
 
 const PORT = Number(process.env.PORT) || 3000;
 const DATA_DIR = path.resolve(process.cwd(), '.data');
@@ -204,31 +209,6 @@ async function sendResendEmail(params: {
   }
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
-const DOMAIN_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
-
-function normalizeEntry(raw: string): { valid: boolean; entry: string; type: 'email' | 'domain' } {
-  const trimmed = raw.trim().toLowerCase();
-  if (!trimmed || trimmed.length > 254) {
-    return { valid: false, entry: '', type: 'email' };
-  }
-
-  if (EMAIL_RE.test(trimmed)) {
-    return { valid: true, entry: trimmed, type: 'email' };
-  }
-
-  const strippedDomain = trimmed
-    .replace(/^https?:\/\//i, '')
-    .replace(/^www\./i, '')
-    .replace(/\/.*$/, '');
-
-  if (DOMAIN_RE.test(strippedDomain)) {
-    return { valid: true, entry: strippedDomain, type: 'domain' };
-  }
-
-  return { valid: false, entry: '', type: 'email' };
-}
-
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '32kb' }));
@@ -237,112 +217,9 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.get('/api/waitlist/count', (_req, res) => {
-    const records = readWaitlist();
-    res.json({ count: records.length });
-  });
-
-  app.post('/api/waitlist', async (req, res) => {
-    const rawInput =
-      typeof req.body?.entry === 'string'
-        ? req.body.entry
-        : typeof req.body?.email === 'string'
-        ? req.body.email
-        : '';
-
-    const normalized = normalizeEntry(rawInput);
-    if (!normalized.valid) {
-      res.status(400).json({
-        ok: false,
-        error: 'Please enter a valid work email address or website domain.',
-      });
-      return;
-    }
-
-    const records = readWaitlist();
-    const existingIndex = records.findIndex((item) => item.entry === normalized.entry);
-
-    if (existingIndex !== -1) {
-      res.status(200).json({
-        ok: true,
-        alreadyJoined: true,
-        entry: normalized.entry,
-        type: normalized.type,
-        position: existingIndex + 1,
-        message: "You're already on the waitlist.",
-      });
-      return;
-    }
-
-    const newRecord: WaitlistRecord = {
-      id: crypto.randomUUID(),
-      entry: normalized.entry,
-      type: normalized.type,
-      createdAt: new Date().toISOString(),
-    };
-
-    const position = records.length + 1;
-    const resendCfg = getResendConfig();
-
-    if (resendCfg.enabled) {
-      const safeEntry = escapeHtml(newRecord.entry);
-      const safeType = escapeHtml(newRecord.type);
-      const safeTime = escapeHtml(newRecord.createdAt);
-
-      // 1. Notify official team inbox (hello@asimply.in)
-      const ownerNotify = await sendResendEmail({
-        to: resendCfg.notifyEmail,
-        subject: `New Asimply waitlist signup (#${position}): ${newRecord.entry}`,
-        replyTo: newRecord.type === 'email' ? newRecord.entry : undefined,
-        text: `New waitlist lead (#${position})\nEntry: ${newRecord.entry}\nType: ${newRecord.type}\nJoined: ${newRecord.createdAt}`,
-        html: `
-          <div style="font-family:system-ui,-apple-system,sans-serif;color:#2E1F27;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e2dc;border-radius:12px;">
-            <p style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A35FF;margin:0 0 8px;">New Waitlist Lead · #${position}</p>
-            <h2 style="font-size:22px;margin:0 0 16px;">${safeEntry}</h2>
-            <p style="font-size:14px;color:#6E6670;margin:0 0 6px;"><strong>Type:</strong> ${safeType}</p>
-            <p style="font-size:14px;color:#6E6670;margin:0;"><strong>Joined:</strong> ${safeTime}</p>
-          </div>
-        `,
-      });
-      newRecord.notifiedOwner = ownerNotify.ok;
-      if (!ownerNotify.ok && ownerNotify.error) {
-        newRecord.emailError = ownerNotify.error;
-      }
-
-      // 2. Send welcome confirmation to subscriber if an email address was provided
-      if (newRecord.type === 'email') {
-        const welcome = await sendResendEmail({
-          to: newRecord.entry,
-          subject: "You're on the Asimply waitlist",
-          replyTo: resendCfg.notifyEmail,
-          text: `Thanks for joining the Asimply waitlist!\n\nYou're spot #${position} in line. We'll email you at ${newRecord.entry} as soon as your workspace invite is ready.\n\n— Team Asimply`,
-          html: `
-            <div style="font-family:system-ui,-apple-system,sans-serif;color:#2E1F27;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e5e2dc;border-radius:12px;">
-              <p style="font-size:12px;letter-spacing:0.08em;text-transform:uppercase;color:#0A35FF;margin:0 0 8px;">Asimply Waitlist</p>
-              <h2 style="font-size:22px;margin:0 0 12px;">You're on the list (#${position})</h2>
-              <p style="font-size:15px;line-height:1.6;color:#6E6670;margin:0 0 16px;">
-                Thanks for joining Asimply. We're onboarding teams gradually and will reach out to <strong>${safeEntry}</strong> as soon as early access opens for your website.
-              </p>
-              <p style="font-size:13px;color:#6E6670;margin:0;">Reply directly to this email anytime if you have questions.</p>
-            </div>
-          `,
-        });
-        newRecord.welcomeEmailSent = welcome.ok;
-      }
-    }
-
-    records.push(newRecord);
-    writeWaitlist(records);
-
-    res.status(201).json({
-      ok: true,
-      alreadyJoined: false,
-      entry: newRecord.entry,
-      type: newRecord.type,
-      position,
-      welcomeEmailSent: Boolean(newRecord.welcomeEmailSent),
-      message: "You're on the waitlist! We'll reach out soon.",
-    });
+  // Same handler Vercel deploys, so local and production behave identically.
+  app.all('/api/waitlist', (req, res) => {
+    void waitlistHandler(req as unknown as VercelRequest, res as unknown as VercelResponse);
   });
 
   const loginAttempts = new Map<string, { count: number; resetAt: number }>();
